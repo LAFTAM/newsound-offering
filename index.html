@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>온라인 헌금 안내</title>
+  <!-- Tailwind CSS & QRCode.js -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts: Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F5F7;
+      color: #191F28;
+      -webkit-tap-highlight-color: transparent;
+      word-break: keep-all;
+    }
+    .bottom-sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .bottom-sheet-panel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- 메인 모바일 컨테이너 -->
+  <div class="w-full max-w-md bg-white min-h-screen shadow-sm flex flex-col relative">
+    
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-100 px-5 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-800 font-bold text-sm">
+          ✝
+        </div>
+        <div>
+          <h1 id="headerChurchName" class="font-bold text-base text-gray-900 tracking-tight leading-tight">은혜샘물교회</h1>
+          <p class="text-[10px] text-amber-800/80 font-medium">비대면 온라인 헌금</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <!-- 항상 표시되는 ADMIN 접근 버튼 -->
+        <button id="adminAccessBtn" onclick="openAdminAuthModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-bold hover:bg-amber-100 active:scale-95 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+          </svg>
+          ADMIN
+        </button>
+        <button onclick="openQrModal()" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200 active:scale-95 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 text-amber-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+          </svg>
+          QR 보기
+        </button>
+      </div>
+    </header>
+
+    <!-- 성경 말씀 배너 -->
+    <section class="px-5 pt-5 pb-3">
+      <div class="bg-[#FAF8F5] border border-[#EFECE6] rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-amber-800">온라인 헌금 안내</span>
+          <span class="text-[10px] text-gray-400">터치 복사 · 간편송금</span>
+        </div>
+        <p id="scriptureText" class="text-xs text-gray-700 leading-relaxed">
+          "각각 그 마음에 정한 대로 할 것이요 인색함으로나 억지로 하지 말지니 하나님은 즐겨 내는 자를 사랑하시느니라" (고린도후서 9:7)
+        </p>
+      </div>
+    </section>
+
+    <!-- 일반 성도용 헌금 계좌 목록 뷰 -->
+    <main id="publicView" class="flex-1 px-5 py-2 space-y-3 pb-10">
+      <!-- 계좌 카드가 동적으로 렌더링됩니다 -->
+    </main>
+
+    <!-- 관리자 전용 계좌 편집 뷰 (ID/PW 인증 후 활성화) -->
+    <section id="adminView" class="hidden flex-1 px-5 py-4 pb-12 space-y-5 bg-gray-50">
+      <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded bg-amber-700 text-white text-[10px] font-bold">ADMIN</span>
+            <h2 class="font-bold text-base text-gray-900">헌금 계좌 및 설정 관리</h2>
+          </div>
+          <p class="text-xs text-gray-500 mt-0.5">수정 후 하단 [설정 코드 복사]로 영구 반영하세요.</p>
+        </div>
+        <button onclick="closeAdminMode()" class="px-3.5 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition">
+          나가기
+        </button>
+      </div>
+
+      <!-- 1. 교회 기본 정보 수정 -->
+      <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+        <h3 class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+          교회 기본 정보
+        </h3>
+        <div>
+          <label class="block text-[11px] font-medium text-gray-500 mb-1">교회명</label>
+          <input id="editChurchName" type="text" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-gray-500 mb-1">상단 성경 구절</label>
+          <textarea id="editScripture" rows="2" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-gray-500 mb-1">하단 연락처 안내</label>
+          <input id="editFooterNotice" type="text" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+        </div>
+      </div>
+
+      <!-- 2. 계좌 리스트 편집 영역 -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold text-gray-800 px-1 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+          헌금 계좌 목록 관리
+        </h3>
+        <div id="adminAccountList" class="space-y-3"></div>
+      </div>
+
+      <!-- 새 계좌 추가 버튼 -->
+      <button onclick="addNewAccount()" class="w-full py-3.5 rounded-2xl border-2 border-dashed border-gray-300 text-gray-600 font-semibold text-sm hover:border-amber-600 hover:text-amber-800 transition bg-white/60">
+        + 새 헌금 계좌 추가하기
+      </button>
+
+      <!-- 3. 관리자 비밀번호(Password) 변경 섹션 -->
+      <div class="bg-white p-4 rounded-2xl border border-gray-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+            관리자 비밀번호 변경 (ID: newsound)
+          </h3>
+          <span class="text-[10px] text-gray-400">보안 설정</span>
+        </div>
+        <div class="space-y-2">
+          <input id="currentPwInput" type="password" placeholder="현재 비밀번호 입력"
+            class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newPwInput" type="password" placeholder="새 비밀번호"
+              class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+            <input id="confirmPwInput" type="password" placeholder="새 비밀번호 확인"
+              class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+          </div>
+        </div>
+        <button onclick="changeAdminPassword()" class="w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-xs font-bold transition">
+          비밀번호 변경 저장
+        </button>
+      </div>
+
+      <!-- 4. 저장 및 영구 반영 도구 -->
+      <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold text-amber-900">모든 성도에게 영구 반영하는 방법</p>
+        <p class="text-[11px] text-amber-800 leading-relaxed">
+          아래 버튼을 눌러 설정 코드를 복사한 뒤, <code class="bg-white px-1 py-0.5 rounded border border-amber-200">index.html</code> 상단의 <code class="bg-white px-1 py-0.5 rounded border border-amber-200">DEFAULT_ADMIN_PASSWORD</code> 및 <code class="bg-white px-1 py-0.5 rounded border border-amber-200">DEFAULT_CHURCH_CONFIG</code> 영역에 붙여넣고 Vercel에 재배포하시면 모든 기기에 영구 반영됩니다.
+        </p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveLocalAndApply()" class="flex-1 py-2.5 rounded-xl bg-amber-700 text-white text-xs font-bold hover:bg-amber-800 transition">
+            미리보기 저장
+          </button>
+          <button onclick="copyConfigCode()" class="flex-1 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+            설정 코드 복사
+          </button>
+        </div>
+        <button onclick="resetToDefault()" class="w-full py-2 text-[11px] text-gray-500 underline hover:text-gray-700">
+          초기 기본 설정으로 되돌리기
+        </button>
+      </div>
+    </section>
+
+    <!-- 하단 푸터 안내 -->
+    <footer class="px-5 py-6 bg-gray-50 border-t border-gray-100 text-center space-y-1.5">
+      <p class="text-xs font-medium text-gray-600">송금 시 입금자명에 <span class="text-gray-900 font-semibold">성함(직분)</span>을 기재해 주세요.</p>
+      <p id="footerNotice" class="text-[11px] text-gray-400">헌금 영수증 및 기타 문의: 교회 사무실 (02-000-0000)</p>
+    </footer>
+  </div>
+
+  <!-- 1. 다중 은행/간편송금 바텀 시트 (QRSEE 스타일) -->
+  <div id="transferModal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeTransferModal()" class="bottom-sheet-backdrop absolute inset-0 bg-black/50 opacity-0"></div>
+    <div id="transferPanel" class="bottom-sheet-panel absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white rounded-t-3xl p-6 translate-y-full shadow-2xl">
+      <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-5"></div>
+      
+      <div class="mb-4">
+        <span id="modalCategoryBadge" class="inline-block px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-xs font-bold mb-1.5">십일조 헌금</span>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p id="modalBankAccount" class="text-lg font-bold text-gray-900 tracking-tight">국민은행 123456-01-789012</p>
+            <p id="modalHolder" class="text-xs text-gray-500 mt-0.5">예금주: 은혜샘물교회</p>
+          </div>
+          <button onclick="copyModalAccount()" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition shrink-0">
+            복사
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-blue-50/80 border border-blue-100 rounded-xl px-3.5 py-2.5 mb-5 flex items-center gap-2">
+        <span class="text-blue-600 text-xs font-bold">✓</span>
+        <p class="text-[11px] text-blue-900 font-medium">계좌번호가 복사되었습니다. 아래 앱을 선택해 바로 붙여넣기 하세요.</p>
+      </div>
+
+      <!-- 간편송금 앱 -->
+      <p class="text-[11px] font-bold text-gray-400 mb-2.5">간편송금 앱 바로가기</p>
+      <div class="grid grid-cols-3 gap-2.5 mb-5">
+        <button onclick="launchTransferApp('toss')" class="flex flex-col items-center justify-center p-3 rounded-2xl border border-blue-100 bg-[#F2F6FF] hover:bg-blue-100/70 active:scale-95 transition">
+          <span class="w-9 h-9 rounded-xl bg-[#0064FF] text-white font-bold text-xs flex items-center justify-center mb-1.5">toss</span>
+          <span class="text-xs font-bold text-gray-800">토스</span>
+          <span class="text-[10px] text-blue-600 font-medium">계좌 자동입력</span>
+        </button>
+        <button onclick="launchTransferApp('kakaopay')" class="flex flex-col items-center justify-center p-3 rounded-2xl border border-yellow-200/70 bg-[#FFFDF0] hover:bg-yellow-100/70 active:scale-95 transition">
+          <span class="w-9 h-9 rounded-xl bg-[#FEE500] text-[#191919] font-bold text-xs flex items-center justify-center mb-1.5">pay</span>
+          <span class="text-xs font-bold text-gray-800">카카오페이</span>
+          <span class="text-[10px] text-gray-500">복사 후 송금</span>
+        </button>
+        <button onclick="launchTransferApp('naverpay')" class="flex flex-col items-center justify-center p-3 rounded-2xl border border-green-200/70 bg-[#F2FBF5] hover:bg-green-100/70 active:scale-95 transition">
+          <span class="w-9 h-9 rounded-xl bg-[#03C75A] text-white font-bold text-xs flex items-center justify-center mb-1.5">N</span>
+          <span class="text-xs font-bold text-gray-800">네이버페이</span>
+          <span class="text-[10px] text-gray-500">복사 후 송금</span>
+        </button>
+      </div>
+
+      <!-- 주요 은행 앱 -->
+      <p class="text-[11px] font-bold text-gray-400 mb-2.5">은행 앱 바로 열기</p>
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <button onclick="launchTransferApp('kb')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>KB스타뱅킹
+        </button>
+        <button onclick="launchTransferApp('shinhan')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>신한SOL뱅크
+        </button>
+        <button onclick="launchTransferApp('woori')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>우리WON
+        </button>
+        <button onclick="launchTransferApp('hana')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-teal-600"></span>하나원큐
+        </button>
+        <button onclick="launchTransferApp('nh')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-green-600"></span>NH올원뱅크
+        </button>
+        <button onclick="launchTransferApp('kakaobank')" class="py-2.5 px-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-yellow-400"></span>카카오뱅크
+        </button>
+      </div>
+
+      <button onclick="closeTransferModal()" class="w-full py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm transition">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 관리자 로그인 (ID / Password) 모달 -->
+  <div id="adminAuthModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-5 bg-black/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-xl space-y-4">
+      <div class="text-center">
+        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-800 flex items-center justify-center mx-auto font-bold text-lg mb-2.5">
+          🔒
+        </div>
+        <h3 class="font-bold text-base text-gray-900">ADMIN 관리자 로그인</h3>
+        <p class="text-xs text-gray-500 mt-1">관리자 아이디와 비밀번호를 입력하세요.</p>
+      </div>
+      
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">관리자 ID</label>
+          <input id="adminIdInput" type="text" autocomplete="username" placeholder="아이디 입력"
+            onkeydown="if(event.key==='Enter') document.getElementById('adminPwInput').focus()"
+            class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">비밀번호 (Password)</label>
+          <input id="adminPwInput" type="password" autocomplete="current-password" placeholder="비밀번호 입력"
+            onkeydown="if(event.key==='Enter') verifyAdminLogin()"
+            class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-amber-600" />
+        </div>
+      </div>
+
+      <p id="authErrorMsg" class="hidden text-xs text-red-500 font-medium text-center">아이디 또는 비밀번호가 일치하지 않습니다.</p>
+      
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition">취소</button>
+        <button onclick="verifyAdminLogin()" class="flex-1 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition">로그인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 주보/현수막용 QR 코드 모달 -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-5 bg-black/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-xl text-center space-y-4">
+      <div>
+        <h3 id="qrChurchTitle" class="font-bold text-base text-gray-900">은혜샘물교회 온라인 헌금</h3>
+        <p class="text-xs text-gray-500 mt-1">스마트폰 카메라로 스캔하면 헌금 페이지로 연결됩니다.</p>
+      </div>
+      <div class="flex justify-center p-4 bg-white border border-gray-100 rounded-2xl shadow-inner">
+        <div id="qrcodeContainer"></div>
+      </div>
+      <p id="currentUrlText" class="text-[10px] text-gray-400 break-all px-2"></p>
+      <div class="flex gap-2">
+        <button onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">닫기</button>
+        <button onclick="downloadQrImage()" class="flex-1 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold">QR 이미지 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    계좌번호가 복사되었습니다
+  </div>
+
+  <script>
+    // =========================================================================
+    // [설정 영역] 관리자 계정 및 기본 교회 헌금 계좌 정보를 수정하세요.
+    // =========================================================================
+    const ADMIN_ID = "newsound";
+    const DEFAULT_ADMIN_PASSWORD = "1234";
+
+    const DEFAULT_CHURCH_CONFIG = {
+      churchName: "은혜샘물교회",
+      scripture: "\"각각 그 마음에 정한 대로 할 것이요 인색함으로나 억지로 하지 말지니 하나님은 즐겨 내는 자를 사랑하시느니라\" (고린도후서 9:7)",
+      footerNotice: "헌금 영수증 및 기타 문의: 교회 사무실 (02-000-0000)",
+      accounts: [
+        {
+          id: 1,
+          category: "십일조 헌금",
+          bank: "국민은행",
+          accountNumber: "123456-01-789012",
+          holder: "은혜샘물교회",
+          description: "매월 드리는 온전한 십일조 헌금",
+          badgeColor: "bg-amber-50 text-amber-800"
+        },
+        {
+          id: 2,
+          category: "주일 헌금",
+          bank: "신한은행",
+          accountNumber: "110-123-456789",
+          holder: "은혜샘물교회",
+          description: "주일 예배시 드리는 정기 주일 헌금",
+          badgeColor: "bg-blue-50 text-blue-800"
+        },
+        {
+          id: 3,
+          category: "감사 헌금",
+          bank: "우리은행",
+          accountNumber: "1002-123-456789",
+          holder: "은혜샘물교회",
+          description: "범사에 감사하는 마음으로 드리는 헌금",
+          badgeColor: "bg-emerald-50 text-emerald-800"
+        },
+        {
+          id: 4,
+          category: "선교 헌금",
+          bank: "하나은행",
+          accountNumber: "123-910123-45607",
+          holder: "은혜샘물교회(선교)",
+          description: "국내외 선교사 후원 및 복음 전파 헌금",
+          badgeColor: "bg-purple-50 text-purple-800"
+        },
+        {
+          id: 5,
+          category: "건축 / 구제 헌금",
+          bank: "농협은행",
+          accountNumber: "301-0123-4567-81",
+          holder: "은혜샘물교회(구제)",
+          description: "성전 관리 및 이웃 사랑을 위한 구제 헌금",
+          badgeColor: "bg-rose-50 text-rose-800"
+        }
+      ]
+    };
+
+    const BANK_LIST = [
+      "국민은행", "신한은행", "우리은행", "하나은행", "농협은행",
+      "기업은행", "카카오뱅크", "토스뱅크", "케이뱅크", "새마을금고",
+      "우체국", "신협", "수협은행", "부산은행", "대구은행(iM)",
+      "광주은행", "전북은행", "경남은행", "제주은행"
+    ];
+
+    const BADGE_PALETTE = [
+      "bg-amber-50 text-amber-800",
+      "bg-blue-50 text-blue-800",
+      "bg-emerald-50 text-emerald-800",
+      "bg-purple-50 text-purple-800",
+      "bg-rose-50 text-rose-800"
+    ];
+
+    const STORAGE_KEY = "church_offering_config_v2";
+    const PW_STORAGE_KEY = "church_offering_admin_pw_v2";
+
+    let currentConfig = loadConfig();
+    let selectedAccount = null;
+    let isAdminAuthenticated = false;
+
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_CHURCH_CONFIG));
+    }
+
+    function getAdminPassword() {
+      try {
+        const savedPw = localStorage.getItem(PW_STORAGE_KEY);
+        if (savedPw) return savedPw;
+      } catch (e) {}
+      return DEFAULT_ADMIN_PASSWORD;
+    }
+
+    // 페이지 초기화
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPublicView();
+    });
+
+    // 일반 성도용 계좌 목록 렌더링
+    function renderPublicView() {
+      document.title = `${currentConfig.churchName} - 온라인 헌금 안내`;
+      document.getElementById("headerChurchName").textContent = currentConfig.churchName;
+      document.getElementById("scriptureText").textContent = currentConfig.scripture;
+      if (currentConfig.footerNotice) {
+        document.getElementById("footerNotice").textContent = currentConfig.footerNotice;
+      }
+
+      const container = document.getElementById("publicView");
+      container.innerHTML = "";
+
+      currentConfig.accounts.forEach((acc, index) => {
+        const badgeStyle = acc.badgeColor || BADGE_PALETTE[index % BADGE_PALETTE.length];
+        const card = document.createElement("div");
+        card.className = "bg-white border border-gray-200/90 rounded-2xl p-4 shadow-2xs hover:border-amber-300 transition";
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeStyle}">
+              ${escapeHtml(acc.category)}
+            </span>
+            <span class="text-xs font-medium text-gray-400">예금주: ${escapeHtml(acc.holder)}</span>
+          </div>
+          <div onclick="copyAccountOnly('${escapeHtml(acc.accountNumber)}')" class="cursor-pointer py-1.5 px-3 rounded-xl bg-[#FAF8F5] hover:bg-amber-50/60 transition">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-amber-900/80">${escapeHtml(acc.bank)}</p>
+              <span class="text-[10px] text-gray-400">터치하여 복사</span>
+            </div>
+            <p class="text-lg font-bold text-gray-900 tracking-tight mt-0.5 select-all font-mono">${escapeHtml(acc.accountNumber)}</p>
+          </div>
+          ${acc.description ? `<p class="text-[11px] text-gray-400 mt-2 px-0.5">${escapeHtml(acc.description)}</p>` : ''}
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-gray-100">
+            <button onclick="copyAccountOnly('${escapeHtml(acc.accountNumber)}')"
+              class="py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+              계좌 복사
+            </button>
+            <button onclick="openTransferSheet(${acc.id})"
+              class="py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+              </svg>
+              송금하기
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // 클립보드 복사 헬퍼
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch (err) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyAccountOnly(accountNumber) {
+      copyText(accountNumber);
+      showToast(`계좌번호(${accountNumber})가 복사되었습니다.`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 2400);
+    }
+
+    // 다중 송금 바텀 시트 열기
+    function openTransferSheet(accountId) {
+      const acc = currentConfig.accounts.find((a) => a.id === accountId);
+      if (!acc) return;
+      selectedAccount = acc;
+
+      copyText(acc.accountNumber);
+
+      document.getElementById("modalCategoryBadge").textContent = acc.category;
+      document.getElementById("modalBankAccount").textContent = `${acc.bank} ${acc.accountNumber}`;
+      document.getElementById("modalHolder").textContent = `예금주: ${acc.holder}`;
+
+      const modal = document.getElementById("transferModal");
+      const backdrop = modal.querySelector(".bottom-sheet-backdrop");
+      const panel = document.getElementById("transferPanel");
+
+      modal.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        backdrop.classList.remove("opacity-0");
+        panel.classList.remove("translate-y-full");
+      });
+    }
+
+    function closeTransferModal() {
+      const modal = document.getElementById("transferModal");
+      const backdrop = modal.querySelector(".bottom-sheet-backdrop");
+      const panel = document.getElementById("transferPanel");
+
+      backdrop.classList.add("opacity-0");
+      panel.classList.add("translate-y-full");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+      }, 280);
+    }
+
+    function copyModalAccount() {
+      if (!selectedAccount) return;
+      copyText(selectedAccount.accountNumber);
+      showToast("계좌번호가 다시 복사되었습니다.");
+    }
+
+    // 앱 딥링크 실행
+    function launchTransferApp(appType) {
+      if (!selectedAccount) return;
+      const cleanAccount = selectedAccount.accountNumber.replace(/[^0-9]/g, "");
+      const bankEncoded = encodeURIComponent(selectedAccount.bank);
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+      copyText(selectedAccount.accountNumber);
+
+      const appSchemes = {
+        toss: { name: "토스", url: `supertoss://send?bank=${bankEncoded}&accountNo=${cleanAccount}` },
+        kakaopay: { name: "카카오페이", url: "kakaotalk://kakaopay/money/to/bank" },
+        naverpay: { name: "네이버페이", url: "naversearchapp://inappbrowser?url=https%3A%2F%2Fm.pay.naver.com" },
+        kb: { name: "KB스타뱅킹", url: "kbbank://" },
+        shinhan: { name: "신한SOL뱅크", url: "shinhansol://" },
+        woori: { name: "우리WON뱅킹", url: "wooribank://" },
+        hana: { name: "하나원큐", url: "hanapush://" },
+        nh: { name: "NH올원뱅크", url: "nhallonebank://" },
+        kakaobank: { name: "카카오뱅크", url: "kakaobank://" }
+      };
+
+      const target = appSchemes[appType];
+      if (!target) return;
+
+      if (isMobile) {
+        showToast(`${target.name} 앱을 실행합니다. 계좌번호가 복사되었습니다.`);
+        window.location.href = target.url;
+      } else {
+        showToast(`[${selectedAccount.bank} ${selectedAccount.accountNumber}] 복사 완료! (모바일에서 ${target.name} 실행)`);
+      }
+    }
+
+    // =========================================================================
+    // ADMIN 로그인(ID: newsound / PW) 및 비밀번호 수정 로직
+    // =========================================================================
+    function openAdminAuthModal() {
+      if (isAdminAuthenticated) {
+        enterAdminMode();
+        return;
+      }
+      document.getElementById("adminIdInput").value = "";
+      document.getElementById("adminPwInput").value = "";
+      document.getElementById("authErrorMsg").classList.add("hidden");
+      document.getElementById("adminAuthModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("adminIdInput").focus(), 100);
+    }
+
+    function closeAdminAuthModal() {
+      document.getElementById("adminAuthModal").classList.add("hidden");
+    }
+
+    function verifyAdminLogin() {
+      const inputId = document.getElementById("adminIdInput").value.trim();
+      const inputPw = document.getElementById("adminPwInput").value.trim();
+      const validPw = getAdminPassword();
+
+      if (inputId === ADMIN_ID && inputPw === validPw) {
+        isAdminAuthenticated = true;
+        closeAdminAuthModal();
+        enterAdminMode();
+        showToast("관리자 모드로 로그인되었습니다.");
+      } else {
+        document.getElementById("authErrorMsg").classList.remove("hidden");
+      }
+    }
+
+    function enterAdminMode() {
+      document.getElementById("publicView").classList.add("hidden");
+      document.getElementById("adminView").classList.remove("hidden");
+      document.getElementById("editChurchName").value = currentConfig.churchName;
+      document.getElementById("editScripture").value = currentConfig.scripture;
+      document.getElementById("editFooterNotice").value = currentConfig.footerNotice || "";
+      document.getElementById("currentPwInput").value = "";
+      document.getElementById("newPwInput").value = "";
+      document.getElementById("confirmPwInput").value = "";
+      renderAdminAccounts();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeAdminMode() {
+      saveLocalAndApply();
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("publicView").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function changeAdminPassword() {
+      const currentInput = document.getElementById("currentPwInput").value.trim();
+      const newPw = document.getElementById("newPwInput").value.trim();
+      const confirmPw = document.getElementById("confirmPwInput").value.trim();
+      const actualPw = getAdminPassword();
+
+      if (!currentInput || !newPw || !confirmPw) {
+        showToast("현재 비밀번호와 새 비밀번호를 모두 입력해 주세요.");
+        return;
+      }
+      if (currentInput !== actualPw) {
+        showToast("현재 비밀번호가 일치하지 않습니다.");
+        return;
+      }
+      if (newPw.length < 4) {
+        showToast("새 비밀번호는 최소 4자리 이상으로 설정해 주세요.");
+        return;
+      }
+      if (newPw !== confirmPw) {
+        showToast("새 비밀번호와 확인 입력이 일치하지 않습니다.");
+        return;
+      }
+
+      localStorage.setItem(PW_STORAGE_KEY, newPw);
+      document.getElementById("currentPwInput").value = "";
+      document.getElementById("newPwInput").value = "";
+      document.getElementById("confirmPwInput").value = "";
+      showToast("관리자 비밀번호가 성공적으로 변경되었습니다.");
+    }
+
+    function renderAdminAccounts() {
+      const list = document.getElementById("adminAccountList");
+      list.innerHTML = "";
+
+      currentConfig.accounts.forEach((acc, idx) => {
+        const bankOptions = BANK_LIST.map(
+          (b) => `<option value="${b}" ${acc.bank === b ? "selected" : ""}>${b}</option>`
+        ).join("");
+
+        const item = document.createElement("div");
+        item.className = "bg-white p-4 rounded-2xl border border-gray-200 space-y-2.5";
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-800">계좌 #${idx + 1}</span>
+            <button onclick="removeAccount(${idx})" class="text-xs text-red-500 font-semibold hover:underline">삭제</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-gray-500 mb-0.5">헌금 항목명</label>
+              <input type="text" value="${escapeHtml(acc.category)}" onchange="updateAccountField(${idx}, 'category', this.value)"
+                class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-500 mb-0.5">은행 선택</label>
+              <select onchange="updateAccountField(${idx}, 'bank', this.value)"
+                class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-xl bg-white">
+                ${bankOptions}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-gray-500 mb-0.5">계좌번호</label>
+              <input type="text" value="${escapeHtml(acc.accountNumber)}" onchange="updateAccountField(${idx}, 'accountNumber', this.value)"
+                class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-xl font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-500 mb-0.5">예금주</label>
+              <input type="text" value="${escapeHtml(acc.holder)}" onchange="updateAccountField(${idx}, 'holder', this.value)"
+                class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-500 mb-0.5">간단 설명 (선택)</label>
+            <input type="text" value="${escapeHtml(acc.description || '')}" onchange="updateAccountField(${idx}, 'description', this.value)"
+              class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-xl" />
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function updateAccountField(idx, field, value) {
+      currentConfig.accounts[idx][field] = value;
+    }
+
+    function addNewAccount() {
+      const nextId = Date.now();
+      const nextBadge = BADGE_PALETTE[currentConfig.accounts.length % BADGE_PALETTE.length];
+      currentConfig.accounts.push({
+        id: nextId,
+        category: "특별 헌금",
+        bank: "국민은행",
+        accountNumber: "",
+        holder: currentConfig.churchName,
+        description: "",
+        badgeColor: nextBadge
+      });
+      renderAdminAccounts();
+      showToast("새 헌금 계좌 항목이 추가되었습니다.");
+    }
+
+    function removeAccount(idx) {
+      if (currentConfig.accounts.length <= 1) {
+        showToast("최소 1개의 계좌는 유지되어야 합니다.");
+        return;
+      }
+      currentConfig.accounts.splice(idx, 1);
+      renderAdminAccounts();
+      showToast("계좌 항목이 삭제되었습니다.");
+    }
+
+    function saveLocalAndApply() {
+      currentConfig.churchName = document.getElementById("editChurchName").value.trim() || "은혜샘물교회";
+      currentConfig.scripture = document.getElementById("editScripture").value.trim();
+      currentConfig.footerNotice = document.getElementById("editFooterNotice").value.trim();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentConfig));
+      renderPublicView();
+      showToast("변경 사항이 현재 기기에 저장되었습니다.");
+    }
+
+    function copyConfigCode() {
+      saveLocalAndApply();
+      const currentPw = getAdminPassword();
+      const formatted = `const ADMIN_ID = "${ADMIN_ID}";\nconst DEFAULT_ADMIN_PASSWORD = "${currentPw}";\n\nconst DEFAULT_CHURCH_CONFIG = ${JSON.stringify(currentConfig, null, 2)};`;
+      copyText(formatted);
+      showToast("비밀번호와 계좌 설정 코드가 복사되었습니다!");
+    }
+
+    function resetToDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(PW_STORAGE_KEY);
+      currentConfig = JSON.parse(JSON.stringify(DEFAULT_CHURCH_CONFIG));
+      enterAdminMode();
+      renderPublicView();
+      showToast("초기 설정(비밀번호 1234 포함)으로 복원되었습니다.");
+    }
+
+    // =========================================================================
+    // QR 코드 모달 로직
+    // =========================================================================
+    function openQrModal() {
+      const cleanUrl = window.location.origin + window.location.pathname;
+      document.getElementById("qrChurchTitle").textContent = `${currentConfig.churchName} 온라인 헌금`;
+      document.getElementById("currentUrlText").textContent = cleanUrl;
+
+      const container = document.getElementById("qrcodeContainer");
+      container.innerHTML = "";
+      new QRCode(container, {
+        text: cleanUrl,
+        width: 180,
+        height: 180,
+        colorDark: "#191F28",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById("qrModal").classList.remove("hidden");
+    }
+
+    function closeQrModal() {
+      document.getElementById("qrModal").classList.add("hidden");
+    }
+
+    function downloadQrImage() {
+      const canvas = document.querySelector("#qrcodeContainer canvas");
+      if (!canvas) return;
+      const link = document.createElement("a");
+      link.download = `${currentConfig.churchName}_헌금QR.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("QR 코드 이미지가 저장되었습니다.");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
