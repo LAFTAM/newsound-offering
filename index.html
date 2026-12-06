@@ -134,9 +134,8 @@
       </div>
     </section>
 
-    <!-- 하단 푸터 -->
-    <footer class="px-5 py-6 bg-gray-50 border-t border-gray-100 text-center space-y-1.5">
-      <p class="text-xs font-medium text-gray-600">송금 시 입금자명에 <span class="text-gray-900 font-semibold">성함(직분)</span>을 기재해 주세요.</p>
+    <!-- 하단 푸터 (입금자명 기재 안내 삭제됨) -->
+    <footer class="px-5 py-6 bg-gray-50 border-t border-gray-100 text-center">
       <p id="footerNotice" class="text-[11px] text-gray-400">헌금 영수증 및 기타 문의: 교회 사무실 (02-000-0000)</p>
     </footer>
   </div>
@@ -316,7 +315,6 @@
           }
           isCloudConnected = true;
         } else if (res.status === 404) {
-          // API 서버는 정상 작동 중이나 아직 첫 저장 전인 상태
           const text = await res.text();
           isCloudConnected = text.includes("No remote config yet");
         } else {
